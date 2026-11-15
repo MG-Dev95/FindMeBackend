@@ -34,18 +34,49 @@ router.post("/", async (req, res) => {
 	}
 });
 
-router.get("/:id/verify/:token", async(req, res)=>{
-	try{
-		const user = await User.findOne({_id: req.params.id});
-		if(!user) return res.status(400).send({message: "Link nicht gefunden"});
 
-		await User.updateOne({_id:user._id, verified: true});
-		await token.remove();
+router.get("/:id/verify/:token", async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
 
-		res.status(200).send({message: "Email wurde erfolgreich verifiziert"})
-	}catch(error){
-		res.status(500).send({ message: "internal server error" });
-	}
+    if (!user) {
+      return res.status(400).send({
+        message: "Benutzer nicht gefunden",
+      });
+    }
+
+    const token = await Token.findOne({
+      userId: user._id,
+      token: req.params.token,
+    });
+
+    if (!token) {
+      return res.status(400).send({
+        message: "Verifizierungslink ungültig oder abgelaufen",
+      });
+    }
+
+    user.verified = true;
+    await user.save();
+
+    await Token.deleteOne({ _id: token._id });
+
+    console.log("[AUTH] E-Mail erfolgreich verifiziert");
+
+    return res.status(200).send({
+      message: "E-Mail erfolgreich verifiziert",
+    });
+  } catch (error) {
+    console.error(
+      "[AUTH] Fehler bei der Verifizierung:",
+      error.message
+    );
+
+    return res.status(500).send({
+      message: "Interner Serverfehler",
+    });
+  }
 });
+
 
 module.exports = router;
