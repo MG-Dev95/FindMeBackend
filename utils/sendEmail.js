@@ -1,29 +1,34 @@
 const nodemailer = require("nodemailer");
 
-module.exports = async( email, subject, text) =>{
-    try{
-        const transporter = nodemailer.createTransport({
-            host: process.env.HOST,
-            service: process.env.SERVICE,
-            port: Number(process.env.EMAIL_PORT),
-            secure: Boolean(process.env.SECURE),
-            auth:{
-                user: process.env.USER,
-                pass : process.env.PASS
-            }
+const sendEmail = async (email, subject, text) => {
+  try {
+    console.log("[EMAIL] Starte E-Mail-Versand...");
 
-        });
-        await transporter.sendMail({
-            from: process.env.USER,
-            to: email,
-            subject: subject,
-            text: text
-        });
-        console.log("email send successfully");
+    const transporter = nodemailer.createTransport({
+      host: process.env.HOST,
+      port: Number(process.env.EMAIL_PORT || 587),
+      secure: process.env.SECURE === "true",
+      requireTLS: process.env.SECURE !== "true",
+      auth: {
+        user: process.env.USER,
+        pass: process.env.PASS,
+      },
+    });
 
-    }catch(error){
-        console.log("email not sent");
-        console.log(error);
-        
-    }
+    const info = await transporter.sendMail({
+      from: process.env.USER,
+      to: email,
+      subject,
+      text,
+    });
+
+    console.log("[EMAIL] Erfolgreich versendet:", info.messageId);
+
+    return info;
+  } catch (error) {
+    console.error("[EMAIL] Versand fehlgeschlagen:", error.message);
+    throw error;
+  }
 };
+
+module.exports = sendEmail;
